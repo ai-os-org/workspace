@@ -186,12 +186,16 @@ app() {
   say "rulesets"
   # Every default branch: no deletion, no force-push.
   base='[{"type":"deletion"},{"type":"non_fast_forward"}]'
-  # specs: 1 code-owner approval, plus the `validate` check from Actions.
-  ruleset specs main "$(jq -c --argjson p "$(pr_rule 1 true)" --argjson c "$(checks_rule "[{\"context\":\"validate\",\"integration_id\":$ACTIONS_APP}]")" '. + [$p, $c]' <<<"$base")"
+  # The factory's own repos also need `merge-order` from Actions: a PR can't merge before the PRs its body
+  # declares with "Merge after: ai-os-org/<repo>#<n>" (.github/workflows/merge-order.yml in each of them).
+  order="{\"context\":\"merge-order\",\"integration_id\":$ACTIONS_APP}"
+  validated="[{\"context\":\"validate\",\"integration_id\":$ACTIONS_APP},$order]"
+  # specs: 1 code-owner approval, plus `validate` and `merge-order`.
+  ruleset specs main "$(jq -c --argjson p "$(pr_rule 1 true)" --argjson c "$(checks_rule "$validated")" '. + [$p, $c]' <<<"$base")"
   # factory-specs (specs for developing the factory itself): the same as specs.
-  ruleset factory-specs main "$(jq -c --argjson p "$(pr_rule 1 true)" --argjson c "$(checks_rule "[{\"context\":\"validate\",\"integration_id\":$ACTIONS_APP}]")" '. + [$p, $c]' <<<"$base")"
-  # workspace: 1 code-owner approval.
-  ruleset workspace main "$(jq -c --argjson p "$(pr_rule 1 true)" '. + [$p]' <<<"$base")"
+  ruleset factory-specs main "$(jq -c --argjson p "$(pr_rule 1 true)" --argjson c "$(checks_rule "$validated")" '. + [$p, $c]' <<<"$base")"
+  # workspace: 1 code-owner approval, plus `merge-order`.
+  ruleset workspace main "$(jq -c --argjson p "$(pr_rule 1 true)" --argjson c "$(checks_rule "[$order]")" '. + [$p, $c]' <<<"$base")"
   # Code repos: `ci` from Actions plus `factory/qa` from the App. No approvals needed, because QA is the gate,
   # except e2e-tests: the tests decide what QA passes, so the qa team reviews them (1 code-owner approval).
   qa="[{\"context\":\"ci\",\"integration_id\":$ACTIONS_APP},{\"context\":\"factory/qa\",\"integration_id\":$app_id}]"
@@ -204,8 +208,8 @@ app() {
     fi
     ruleset "$repo" main "$(jq -c --argjson p "$(pr_rule $approvals $code_owners)" --argjson c "$(checks_rule "$qa")" '. + [$p, $c]' <<<"$base")"
   done
-  # .github: PRs without approvals; the App may always bypass (it commits the nightly REPOSITORY.md).
-  ruleset .github main "$(jq -c --argjson p "$(pr_rule 0 false)" '. + [$p]' <<<"$base")" \
+  # .github: PRs without approvals, plus `merge-order`; the App may always bypass (it commits the nightly REPOSITORY.md).
+  ruleset .github main "$(jq -c --argjson p "$(pr_rule 0 false)" --argjson c "$(checks_rule "[$order]")" '. + [$p, $c]' <<<"$base")" \
     "[{\"actor_id\":$app_id,\"actor_type\":\"Integration\",\"bypass_mode\":\"always\"}]"
 
   say "first runs"
