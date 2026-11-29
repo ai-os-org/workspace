@@ -1,15 +1,36 @@
 #!/usr/bin/env bash
-# usage: ./scripts/merge-feature.sh <change-id> [--revert]   (run by /factory:feature-merge and /factory:feature-revert)
-# GitHub is the gate (factory/qa from the App on each PR head). This only merges in order and stops at the first refusal.
-set -euo pipefail; id=${1:?change id}; head=feat/$id; order="cat"; [ "${2:-}" = --revert ] && { head=revert/$id; order="reverse"; }
-. "$(dirname "$0")/lib.sh"; guard_factory
-for r in $(repos | $order); do
-  n=$(gh pr list -R "$ORG/$r" --head "$head" --state open --json number,headRepositoryOwner \
-      -q ".[] | select(.headRepositoryOwner.login == \"$ORG\") | .number" | head -1)
-  [ -n "$n" ] || continue
-  qa=$(gh pr view "$n" -R "$ORG/$r" --json statusCheckRollup -q '[(.statusCheckRollup // [])[] | select(.context == "factory/qa")][0].state // "MISSING"')
-  [ "$qa" = SUCCESS ] || { echo "$r#$n: factory/qa is $qa on its head — run QA first"; exit 1; }
-  gh pr merge "$n" -R "$ORG/$r" --squash || { echo "GitHub refused $r#$n — see the PR"; exit 1; }
-  echo "merged $r#$n"
+# -----------------------------------------------------------------------------
+# scripts/merge-feature.sh: squash-merge a change's PRs, repo by repo.
+#
+# usage: ./scripts/merge-feature.sh <change-id> [--revert]
+#        (run by /factory:feature-merge, and by /factory:feature-revert with --revert)
+#
+# GitHub is the gate: each repo's ruleset requires a green factory/qa (set by the App) on the PR head.
+# This script only merges in the right order and stops at the first refusal:
+#   - feat/<id> PRs merge in merge order (the order of repos in repos.yaml)
+#   - revert/<id> PRs merge in reverse order, undoing the merges last-first
+# -----------------------------------------------------------------------------
+set -euo pipefail
+id=${1:?change id}
+head=feat/$id
+order="cat"   # the filter that orders the repo list: cat (as is) or reverse
+if [ "${2:-}" = --revert ]; then
+  head=revert/$id
+  order=reverse
+fi
+. "$(dirname "$0")/lib.sh"
+guard_factory
+
+for repo in $(repos | $order); do
+  pr=$(open_pr "$repo" "$head")
+  [ -n "$pr" ] || continue
+
+  # GitHub would refuse the merge anyway; checking first gives a clearer message.
+  qa=$(gh pr view "$pr" -R "$ORG/$repo" --json statusCheckRollup \
+    -q '[(.statusCheckRollup // [])[] | select(.context == "factory/qa")][0].state // "MISSING"')
+  [ "$qa" = SUCCESS ] || die "$repo#$pr: factory/qa is $qa on its head — run QA first"
+
+  gh pr merge "$pr" -R "$ORG/$repo" --squash || die "GitHub refused $repo#$pr — see the PR"
+  echo "merged $repo#$pr"
 done
 ./scripts/history.sh log "$id" 10 "merged $head PRs" || true

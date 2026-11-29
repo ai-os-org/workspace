@@ -1,29 +1,64 @@
 #!/usr/bin/env bash
-# bootstrap.sh — run from ~/ai-os (clone of ai-os-org/workspace). Needs git, gh, yq, jq, node>=22, docker, gitleaks. Safe to re-run.
-set -euo pipefail; cd "$(dirname "$0")"
-for t in git gh yq jq node docker gitleaks; do command -v "$t" >/dev/null || { echo "Install $t first"; exit 1; }; done
+# -----------------------------------------------------------------------------
+# bootstrap.sh: set up (or repair) a developer machine for the factory. Safe to re-run.
+#
+# usage: ./bootstrap.sh        (from ~/ai-os, your clone of ai-os-org/workspace)
+# needs: git, gh (logged in), mikefarah yq v4, jq, node >= 22, docker, gitleaks
+#
+#   1. checks the tools
+#   2. clones specs and every repo in the catalog into repos/ (or fetches the ones already there)
+#   3. installs the pinned OpenSpec CLI
+#   4. registers repos/specs as the default OpenSpec store
+#   5. installs the openspec-* skills for Claude Code and Codex
+#   6. refreshes REPOS.md and runs `openspec doctor`
+# -----------------------------------------------------------------------------
+set -euo pipefail
+cd "$(dirname "$0")"
+
+# The pinned OpenSpec CLI version (its stores are beta). update.sh reads this line to warn when a machine has
+# drifted, so keep it a plain assignment at the very start of a line.
+OPENSPEC=2.2.0
+ORG=ai-os-org
+REPOS=repos/specs/repos.yaml   # the repo catalog
+
+# --- 1. Tools -----------------------------------------------------------------
+for tool in git gh yq jq node docker gitleaks; do
+  command -v "$tool" >/dev/null || { echo "Install $tool first"; exit 1; }
+done
 yq --version | grep -q mikefarah || { echo "Install mikefarah/yq v4 (the Python yq is a different tool)"; exit 1; }
-ORG=ai-os-org; REPOS=repos/specs/repos.yaml; OPENSPEC=2.2.0; mkdir -p repos   # every repo but workspace lives in repos/
-for d in */; do d=${d%/}                               # old layout: clones at the top level
-  if [ -d "$d/.git" ] && [ ! -e "repos/$d" ]; then mv "$d" "repos/$d" && echo "moved $d → repos/$d"; fi; done
+
+# --- 2. Clones: every repo except workspace lives in repos/ -------------------
+mkdir -p repos
+# specs first: it holds the catalog that lists the rest.
 [ -d repos/specs/.git ] || gh repo clone "$ORG/specs" repos/specs -- --quiet
-git -C repos/specs pull --quiet --ff-only || true
-for r in $(yq '.repos[] | select(.kind != "workspace" and .kind != "specs") | .name' "$REPOS"); do
-  if [ -d "repos/$r/.git" ]; then git -C "repos/$r" fetch --prune --quiet && echo "ok   $r"
-  else gh repo clone "$ORG/$r" "repos/$r" -- --quiet && echo "new  $r"; fi
+git -C repos/specs pull --quiet --ff-only || true   # best effort: specs may be on a feature branch
+for repo in $(yq '.repos[] | select(.kind != "workspace" and .kind != "specs") | .name' "$REPOS"); do
+  if [ -d "repos/$repo/.git" ]; then
+    git -C "repos/$repo" fetch --prune --quiet && echo "ok   $repo"
+  else
+    gh repo clone "$ORG/$repo" "repos/$repo" -- --quiet && echo "new  $repo"
+  fi
 done
-[ "$(openspec --version 2>/dev/null)" = "$OPENSPEC" ] || npm i -g "@fission-ai/openspec@$OPENSPEC"   # pin; stores are beta
-store=$(yq '.default_store' "$REPOS")                  # re-point a registration left at an old path
-old=$(openspec store list --json 2>/dev/null | jq -r --arg s "$store" '.stores[] | select(.id == $s) | .root' || true)
-[ -z "$old" ] || [ "$old" = "$PWD/repos/specs" ] || openspec store unregister "$store" >/dev/null
-openspec store register "$PWD/repos/specs" --yes >/dev/null 2>&1 || true
+
+# --- 3. The OpenSpec CLI, at the pinned version -------------------------------
+[ "$(openspec --version 2>/dev/null)" = "$OPENSPEC" ] || npm i -g "@fission-ai/openspec@$OPENSPEC"
+
+# --- 4. The OpenSpec store ----------------------------------------------------
+store=$(yq '.default_store' "$REPOS")
+openspec store register "$PWD/repos/specs" --yes >/dev/null 2>&1 || true   # fails harmlessly if already registered
 openspec config set defaultStore "$store"
-openspec init --scope project --tools claude,codex --no-animation >/dev/null   # openspec-* skills for both agents
+
+# --- 5. The openspec-* skills, for both agents --------------------------------
+# init writes them to .agents/skills; Claude Code reads .claude/skills, so link each one there too.
+openspec init --scope project --tools claude,codex --no-animation >/dev/null
 mkdir -p .claude/skills
-for s in .agents/skills/openspec*; do                 # Claude Code reads .claude/skills
-  [ -e ".claude/skills/$(basename "$s")" ] || ln -s "../../$s" ".claude/skills/$(basename "$s")"
+for skill in .agents/skills/openspec*; do
+  name=$(basename "$skill")
+  [ -e ".claude/skills/$name" ] || ln -s "../../$skill" ".claude/skills/$name"
 done
-git checkout -- openspec/config.yaml 2>/dev/null || true   # keep the store pointer if init touched it
+git checkout -- openspec/config.yaml 2>/dev/null || true   # init may rewrite it; keep the committed store pointer
 command -v codex >/dev/null && echo "Codex: open /plugins and install 'factory' from the 'ai-os' marketplace"
-make index                                           # required: agents find repos through REPOS.md
+
+# --- 6. The repo index, then OpenSpec's own health check ----------------------
+make index   # required: agents find repos through REPOS.md
 openspec doctor

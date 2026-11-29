@@ -68,9 +68,8 @@ git --version; gh --version; docker compose version; node --version; jq --versio
    gh repo clone ai-os-org/workspace ~/ai-os
    cd ~/ai-os && ./bootstrap.sh
    ```
-   Bootstrap is safe to re-run; run it again whenever `repos/specs/repos.yaml` gains a repo. It does six things:
+   Bootstrap is safe to re-run; run it again whenever `repos/specs/repos.yaml` gains a repo. It does five things:
    - clones every repo into `repos/`, or fetches the ones already there
-   - moves clones left at the top level by older versions into `repos/`
    - installs OpenSpec 2.2.0
    - registers `repos/specs` as the `ai-os` store
    - adds the `openspec-*` skills for both agents
