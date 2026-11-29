@@ -34,7 +34,7 @@ SECRET_PATHS='(^|/)(\.env(\.(local|dev|prod|production|staging|test))?|[^/]*\.(p
 
 # save <repo> <branch>: commit everything in <repo> and push <branch>. Skips a repo that's on another branch.
 save() {
-  local repo=$1 branch=$2 dir base
+  local repo=$1 branch=$2 dir base count scan scan_log
   dir=$(dir_of "$repo")
   if [ "$(git -C "$dir" branch --show-current)" != "$branch" ]; then
     echo "skip    $repo (not on $branch)"
@@ -58,14 +58,24 @@ save() {
   # 3. Compare with the branch on GitHub (or with the default branch on a first push); skip if there's nothing new.
   git -C "$dir" fetch -q origin
   if git -C "$dir" rev-parse -q --verify "origin/$branch" >/dev/null; then base="origin/$branch"; else base=origin/HEAD; fi
-  if [ "$(git -C "$dir" rev-list --count "$base..HEAD")" -eq 0 ]; then
+  # Count on its own line, so a range git can't resolve stops here: gitleaks would scan nothing and pass.
+  count=$(git -C "$dir" rev-list --count "$base..HEAD") \
+    || die "STOP    $repo: git can't resolve $base..HEAD — fetch, then re-run"
+  if [ "$count" -eq 0 ]; then
     echo "skip    $repo (nothing new)"
     return 0
   fi
 
-  # 4. Scan exactly the commits that are about to be pushed.
-  gitleaks git --no-banner --log-opts="$base..HEAD" "$dir" >/dev/null 2>&1 \
-    || die "STOP    $repo: gitleaks found a secret in the commits to push — remove it from history first"
+  # 4. Scan exactly the commits that are about to be pushed. With --exit-code 3 a finding exits 3, so any other
+  #    failure means gitleaks couldn't scan (too old, bad flag, unreadable repo) and is never reported as a secret.
+  scan=0
+  scan_log=$(gitleaks git --no-banner --exit-code 3 --log-opts="$base..HEAD" "$dir" 2>&1 >/dev/null) || scan=$?
+  case "$scan" in
+    0) ;;
+    3) die "STOP    $repo: gitleaks found a secret in the commits to push — remove it from history first" ;;
+    *) printf '%s\n' "$scan_log" | tail -3
+       die "STOP    $repo: gitleaks couldn't scan $repo (exit $scan) — install gitleaks 8.19 or later, then re-run" ;;
+  esac
 
   # 5. A plain push. If GitHub rejects it, another machine pushed newer work, and /factory:resume sorts that out.
   git -C "$dir" push -q -u origin "$branch" \

@@ -3,7 +3,7 @@
 # bootstrap.sh: set up (or repair) a developer machine for the factory. Safe to re-run.
 #
 # usage: ./bootstrap.sh        (from ~/ai-os, your clone of ai-os-org/workspace)
-# needs: git, gh (logged in), mikefarah yq v4, jq, node >= 22, docker, gitleaks
+# needs: git, gh (logged in), mikefarah yq v4, jq, node >= 22, docker, gitleaks >= 8.19 (with `gitleaks git`)
 #
 #   1. checks the tools
 #   2. clones specs and every repo in the catalog into repos/ (or fetches the ones already there)
@@ -26,6 +26,10 @@ for tool in git gh yq jq node docker gitleaks; do
   command -v "$tool" >/dev/null || { echo "Install $tool first"; exit 1; }
 done
 yq --version | grep -q mikefarah || { echo "Install mikefarah/yq v4 (the Python yq is a different tool)"; exit 1; }
+# checkpoint.sh scans with `gitleaks git` (gitleaks 8.19+). Test the command itself: distro builds report their
+# version as "version is set by build process", so the version string can't be compared.
+gitleaks git --help >/dev/null 2>&1 \
+  || { echo "Install gitleaks 8.19 or later (release binary or brew; Ubuntu's apt package is too old)"; exit 1; }
 
 # --- 2. Clones: every repo except workspace lives in repos/ -------------------
 mkdir -p repos
