@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # usage: ./scripts/merge-feature.sh <change-id> [--revert]   (run by /factory:feature-merge and /factory:feature-revert)
 # GitHub is the gate (factory/qa from the App on each PR head). This only merges in order and stops at the first refusal.
-set -euo pipefail; id=${1:?change id}; head=feat/$id; order=cat; [ "${2:-}" = --revert ] && { head=revert/$id; order=reverse; }
+set -euo pipefail; id=${1:?change id}; head=feat/$id; order="cat"; [ "${2:-}" = --revert ] && { head=revert/$id; order="reverse"; }
 . "$(dirname "$0")/lib.sh"; guard_factory
 for r in $(repos | $order); do
   n=$(gh pr list -R "$ORG/$r" --head "$head" --state open --json number,headRepositoryOwner \

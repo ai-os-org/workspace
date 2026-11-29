@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # usage: ./scripts/qa-result.sh <change-id> [--main] [--revert] — waits in bounded slices (exit 3 = call again); the App already acted
-set -euo pipefail; id=${1:?change id}; shift; mode=pr; revert=false
+set -euo pipefail; id=${1:?change id}; shift; mode="pr"; revert=false
 for a in "$@"; do case "$a" in --main) mode=main ;; --revert) revert=true ;; esac; done
 . "$(dirname "$0")/lib.sh"
 issue=$(issue_of "$id"); [ -n "$issue" ] || { echo "No App-created card for $id"; exit 1; }

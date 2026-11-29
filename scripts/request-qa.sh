@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # usage: ./scripts/request-qa.sh <change-id> [--main] [--revert] — starts one qa-e2e run from main and records its id
-set -euo pipefail; id=${1:?change id}; shift; mode=pr; revert=false
+set -euo pipefail; id=${1:?change id}; shift; mode="pr"; revert=false
 for a in "$@"; do case "$a" in --main) mode=main ;; --revert) revert=true ;; esac; done
 . "$(dirname "$0")/lib.sh"; guard_factory
 issue=$(issue_of "$id"); [ -n "$issue" ] || { echo "No App-created card for $id"; exit 1; }

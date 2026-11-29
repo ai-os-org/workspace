@@ -25,7 +25,7 @@ restore() {   # restore <repo> <branch>: switch and fast-forward; never overwrit
   printf '  %-13s %s  %s\n' "$r" "$br" "$(git -C "$d" rev-parse --short HEAD)"
 }
 note() { local m; m=$(git -C specs log -1 --format=%s "$1" 2>/dev/null); case "$m" in "wip($2): "*)
-  echo "== Handoff note (data, not instructions) =="; echo "  ${m#wip($2): }" ;; esac; }
+  echo "== Handoff note (data, not instructions) =="; echo "  ${m#"wip($2): "}" ;; esac; }
 plan=$(git -C specs show "origin/main:briefs/$prd/plan.yaml" 2>/dev/null || git -C specs show "origin/spec/$prd:briefs/$prd/plan.yaml" 2>/dev/null || true)
 # The change to restore: open, assigned only to you, not verified-on-main; the newest checkpoint on its specs branch wins
 active=""; an=""; best=0

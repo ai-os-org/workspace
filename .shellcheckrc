@@ -1,0 +1,4 @@
+# ShellCheck: follow `. "$(dirname "$0")/lib.sh"`; single-quoted backticks are Markdown/jq/GraphQL on purpose
+source-path=SCRIPTDIR
+external-sources=true
+disable=SC2016

@@ -5,7 +5,7 @@ case "${1:-}" in
   log)  id=$2; stage=$3; event=$4
         prd=$(yq '.["x-prd"] // ""' "specs/openspec/changes/$id/.openspec.yaml" 2>/dev/null || true)
         if [ -z "$prd" ]; then                       # archived or not yet created: find the PRD whose plan lists it
-          f=$(grep -lE "^[[:space:]]*- id: $id[[:space:]]*$" specs/briefs/*/plan.yaml 2>/dev/null | head -1 || true)
+          f=$(grep -lE "^[[:space:]]*- id: ${id}[[:space:]]*$" specs/briefs/*/plan.yaml 2>/dev/null | head -1 || true)
           [ -z "$f" ] || prd=$(basename "$(dirname "$f")")
         fi
         if [ -z "$prd" ]; then prd=$id; echo "$prd" > .factory/active-prd; fi      # a PRD-level event names the active PRD

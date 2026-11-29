@@ -1,5 +1,6 @@
+# shellcheck shell=bash
 # scripts/lib.sh — sourced by every local script, and by qa-e2e.yml for compose_ok. Mistake-catchers, not a boundary.
-ORG=ai-os-org; ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd); cd "$ROOT"; REPOS=specs/repos.yaml
+ORG=ai-os-org; ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd); cd "$ROOT" || exit 1; REPOS=specs/repos.yaml
 BOT=$(yq '.app_bot' "$REPOS" 2>/dev/null || echo 'ai-os-factory[bot]'); APP=${BOT%\[bot\]}
 repos()     { yq '.repos[] | select(.kind != "specs") | .name' "$REPOS"; }          # merge order
 dir_of()    { if [ "$1" = workspace ]; then echo .; else echo "$1"; fi; }

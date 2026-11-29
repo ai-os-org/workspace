@@ -101,7 +101,9 @@ jobs:
           done
           git diff --quiet HEAD -- compose.yaml scripts .github || { echo "::error::compose.yaml and scripts must stay at main"; exit 1; }
       - name: Compose allow-list
-        run: . scripts/lib.sh && compose_ok || { echo "::error::compose.yaml uses a setting outside the allow-list"; exit 1; }
+        run: |
+          . scripts/lib.sh
+          if ! compose_ok; then echo "::error::compose.yaml uses a setting outside the allow-list"; exit 1; fi
       - run: docker compose up --build --wait --wait-timeout 600
       - name: Full e2e suite (the command comes from compose.yaml on main)
         run: mkdir -p out && docker compose --profile e2e run --rm --build -v "$PWD/out:/out" e2e

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # usage: ./scripts/verify.sh <change-id>   (run by /factory:feature-verify) — advisory: QA on GitHub is the gate
 set -uo pipefail; id=${1:?change id}; . "$(dirname "$0")/lib.sh"; mkdir -p .factory/verify .factory/logs .factory/e2e
-export COMPOSE_PROJECT_NAME="aios-$(printf %s "$ROOT" | cksum | cut -d' ' -f1)"
+COMPOSE_PROJECT_NAME="aios-$(printf %s "$ROOT" | cksum | cut -d' ' -f1)"; export COMPOSE_PROJECT_NAME
 dir="specs/openspec/changes/$id"; touched=$(yq '.["x-repos"][]' "$dir/.openspec.yaml"); ok=true; notes=""
 for r in $(repos); do          # untouched repos at their default branch, as QA will use them
   grep -qx "$r" <<<"$touched" && continue; [ "$r" = workspace ] && continue
