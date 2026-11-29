@@ -94,6 +94,8 @@ The step stops unless the App is installed on **all** repositories. Then it:
 - turns on the rulesets:
   - `specs`, `workspace` and `e2e-tests` need a PR with 1 code-owner approval
   - `specs` and `factory-specs` also need the `validate` check from GitHub Actions
+  - `specs`, `factory-specs`, `workspace` and `.github` also need the `merge-order` check: a PR can't merge before
+    the PRs its body declares with `Merge after: ai-os-org/<repo>#<number>`
   - the code repos need the `ci` check from GitHub Actions and the `factory/qa` status from the App
   - `.github` lets the App bypass its ruleset, so the nightly index can commit
 - starts the first `repo-index` run
