@@ -17,13 +17,14 @@ usage:
 env:
   VISIBILITY=public|private  default public: on the Free plan, rulesets and environments need public repos
   BYPASS_ADMINS=1            lets org admins merge PRs without the required approvals (solo setups only; never in a team)
+  FACTORY_SPECS_DIR=<dir>    where factory-specs is checked out, for its first push (default: <src-dir>/..)
 EOF
 }
 
 ORG=ai-os-org
 VIS=${VISIBILITY:-public}
 ACTIONS_APP=15368   # the app id of GitHub Actions, which reports the `ci` and `validate` checks
-REPOS=(specs workspace svc-payments svc-orders web-app e2e-tests .github)   # every repo in the org
+REPOS=(specs workspace svc-payments svc-orders web-app e2e-tests .github factory-specs)   # every repo in the org
 CODE=(svc-payments svc-orders web-app e2e-tests)                            # repos whose PRs go through QA
 
 # say <text>: a section heading in the output.
@@ -80,6 +81,8 @@ setup_repos() {
 
     # First push: only when the local repo exists and GitHub doesn't have a main branch yet.
     dir="$src/$repo"
+    # factory-specs is checked out above the other clones (they live in its repos/ folder), not beside them.
+    if [ "$repo" = factory-specs ]; then dir=${FACTORY_SPECS_DIR:-$src/..}; fi
     if [ -d "$dir/.git" ] && ! git -C "$dir" ls-remote --exit-code origin main >/dev/null 2>&1; then
       git -C "$dir" remote get-url origin >/dev/null 2>&1 || git -C "$dir" remote add origin "git@github.com:$ORG/$repo.git"
       git -C "$dir" push -q -u origin main && echo "pushed main"
@@ -185,6 +188,8 @@ app() {
   base='[{"type":"deletion"},{"type":"non_fast_forward"}]'
   # specs: 1 code-owner approval, plus the `validate` check from Actions.
   ruleset specs main "$(jq -c --argjson p "$(pr_rule 1 true)" --argjson c "$(checks_rule "[{\"context\":\"validate\",\"integration_id\":$ACTIONS_APP}]")" '. + [$p, $c]' <<<"$base")"
+  # factory-specs (specs for developing the factory itself): the same as specs.
+  ruleset factory-specs main "$(jq -c --argjson p "$(pr_rule 1 true)" --argjson c "$(checks_rule "[{\"context\":\"validate\",\"integration_id\":$ACTIONS_APP}]")" '. + [$p, $c]' <<<"$base")"
   # workspace: 1 code-owner approval.
   ruleset workspace main "$(jq -c --argjson p "$(pr_rule 1 true)" '. + [$p]' <<<"$base")"
   # Code repos: `ci` from Actions plus `factory/qa` from the App. No approvals needed, because QA is the gate,
