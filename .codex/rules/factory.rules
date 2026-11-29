@@ -1,0 +1,17 @@
+# .codex/rules/factory.rules — keep in step with .claude/settings.json (one reviewed PR changes both)
+# Check with: codex execpolicy check --rules .codex/rules/factory.rules -- <command>
+prefix_rule(pattern = [["./scripts/git.sh", "./scripts/test.sh", "./specs/scripts/spec-check.sh", "./scripts/open-spec-pr.sh",
+                        "./scripts/history.sh", "./scripts/checkpoint.sh", "./scripts/resume.sh", "./scripts/pickup.sh",
+                        "./scripts/verify.sh", "./scripts/open-prs.sh", "./scripts/sync-main.sh", "./scripts/revert-feature.sh",
+                        "./scripts/feature-status.sh", "./scripts/request-qa.sh", "./scripts/qa-result.sh",
+                        "./scripts/merge-feature.sh", "./scripts/closeout-feature.sh"]], decision = "allow")
+prefix_rule(pattern = ["openspec"], decision = "allow")
+prefix_rule(pattern = ["gh", "issue", "view"], decision = "allow")
+prefix_rule(pattern = ["gh", "pr", ["list", "checks", "view"]], decision = "allow")
+prefix_rule(pattern = ["gh", "run", ["list", "view", "watch"]], decision = "allow")
+prefix_rule(pattern = [["git", "docker", "make", "npm", "npx", "node"]], decision = "forbidden",
+            justification = "Use ./scripts/git.sh, ./scripts/test.sh or the factory skills")
+prefix_rule(pattern = ["gh", ["project", "api", "auth", "secret", "workflow"]], decision = "forbidden",
+            justification = "Use the factory skills; the App moves cards")
+prefix_rule(pattern = ["gh", "pr", ["create", "merge"]], decision = "forbidden", justification = "Use the factory skills")
+prefix_rule(pattern = ["gh", "issue", ["edit", "close", "comment"]], decision = "forbidden", justification = "Use the factory skills")

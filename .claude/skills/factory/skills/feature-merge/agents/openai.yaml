@@ -1,0 +1,4 @@
+interface:
+  display_name: "factory:feature-merge"
+policy:
+  allow_implicit_invocation: false

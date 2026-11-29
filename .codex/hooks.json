@@ -1,0 +1,7 @@
+{
+  "hooks": {
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "\"$(git rev-parse --show-toplevel)/scripts/hooks/require-verify.sh\"", "timeout": 30 }] }
+    ]
+  }
+}

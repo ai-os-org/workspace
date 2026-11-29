@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(openspec *)", "Bash(./scripts/git.sh *)", "Bash(./scripts/test.sh *)", "Bash(./specs/scripts/spec-check.sh *)",
+      "Bash(./scripts/open-spec-pr.sh *)", "Bash(./scripts/history.sh *)", "Bash(./scripts/checkpoint.sh *)",
+      "Bash(./scripts/resume.sh *)", "Bash(./scripts/pickup.sh *)", "Bash(./scripts/verify.sh *)", "Bash(./scripts/open-prs.sh *)",
+      "Bash(./scripts/sync-main.sh *)", "Bash(./scripts/revert-feature.sh *)", "Bash(./scripts/feature-status.sh *)",
+      "Bash(./scripts/request-qa.sh *)", "Bash(./scripts/qa-result.sh *)", "Bash(./scripts/merge-feature.sh *)",
+      "Bash(./scripts/closeout-feature.sh *)",
+      "Bash(gh issue view *)", "Bash(gh pr list *)", "Bash(gh pr view *)", "Bash(gh pr checks *)",
+      "Bash(gh run list *)", "Bash(gh run view *)", "Bash(gh run watch *)"
+    ],
+    "deny": [
+      "Bash(git *)", "Bash(docker *)", "Bash(make *)", "Bash(npm *)", "Bash(npx *)", "Bash(node *)",
+      "Bash(gh pr create*)", "Bash(gh pr merge*)", "Bash(gh project *)", "Bash(gh api *)", "Bash(gh auth *)",
+      "Bash(gh issue edit*)", "Bash(gh issue close*)", "Bash(gh issue comment*)", "Bash(gh workflow run*)", "Bash(gh secret *)",
+      "Edit(./scripts/**)", "Edit(./admin/**)", "Edit(./.claude/**)", "Edit(./.codex/**)", "Edit(./.agents/**)", "Edit(./.github/**)",
+      "Edit(./.factory/**)", "Edit(./**/.git/**)",
+      "Read(~/.config/gh/**)", "Read(~/.ssh/**)", "Read(./**/.env)"
+    ]
+  },
+  "env": { "BASH_DEFAULT_TIMEOUT_MS": "1800000", "BASH_MAX_TIMEOUT_MS": "3600000" },
+  "hooks": {
+    "Stop": [{ "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/hooks/require-verify.sh" }]}]
+  }
+}

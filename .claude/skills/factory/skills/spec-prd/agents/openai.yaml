@@ -1,0 +1,4 @@
+interface:
+  display_name: "factory:spec-prd"
+policy:
+  allow_implicit_invocation: false

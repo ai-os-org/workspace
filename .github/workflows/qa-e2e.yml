@@ -1,0 +1,155 @@
+name: qa-e2e
+run-name: "${{ inputs.mode == 'main' && 'Main e2e' || 'QA' }}${{ inputs.revert && ' revert' || '' }} specs#${{ inputs.issue }}"
+on:
+  workflow_dispatch:
+    inputs:
+      issue:  { description: "specs issue number (an App-created card)", required: true, type: number }
+      mode:   { description: "pr = the PR head commits; main = every repo at main, after checking the PRs merged",
+                type: choice, options: [pr, main], default: pr }
+      revert: { description: "test the revert/<id> PRs instead of feat/<id>", type: boolean, default: false }
+concurrency: { group: "qa-${{ inputs.mode }}-${{ inputs.revert }}-${{ inputs.issue }}", cancel-in-progress: true }
+permissions: { contents: read }
+defaults: { run: { shell: bash } }                    # bash -eo pipefail
+env: { ISSUE: "${{ inputs.issue }}", MODE: "${{ inputs.mode }}", REVERT: "${{ inputs.revert }}", OPENSPEC_TELEMETRY: "0" }
+jobs:
+  plan:     # trusted: decides exactly which commits to test; runs no feature code
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: factory                              # FACTORY_APP_KEY; deployment branches: main only
+    outputs: { id: "${{ steps.pick.outputs.id }}", refs: "${{ steps.pick.outputs.refs }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - id: app
+        uses: actions/create-github-app-token@v3
+        with: { client-id: "${{ vars.FACTORY_APP_CLIENT_ID }}", private-key: "${{ secrets.FACTORY_APP_KEY }}", owner: ai-os-org,
+                permission-contents: read, permission-issues: read, permission-pull-requests: read, permission-checks: read,
+                permission-statuses: read, permission-organization-projects: write }
+      - uses: actions/checkout@v4                       # specs @ main: catalog, scenarios, set-status.sh
+        with: { repository: ai-os-org/specs, path: specs, token: "${{ steps.app.outputs.token }}", persist-credentials: false }
+      - id: pick
+        env: { GH_TOKEN: "${{ steps.app.outputs.token }}" }
+        run: |
+          . scripts/lib.sh
+          fail() { echo "::error::$*"; exit 1; }
+          id=$(change_of "$ISSUE"); [ -n "$id" ] || fail "specs#$ISSUE is not an App-created change card"
+          [ "$(gh issue view "$ISSUE" -R "$ORG/specs" --json state -q .state)" = OPEN ] || fail "specs#$ISSUE is closed"
+          meta="specs/openspec/changes/$id/.openspec.yaml"; [ -f "$meta" ] || fail "$id is not an open change on specs main"
+          head="feat/$id"; [ "$REVERT" = true ] && head="revert/$id"
+          if [ "$MODE" = pr ] && [ "$REVERT" = false ]; then          # the order gate
+            for dep in $(yq '.["x-depends-on"] // [] | .[]' "$meta"); do
+              git -C specs ls-tree -d --name-only HEAD openspec/changes/archive/ | grep -q -- "-$dep\$" && continue
+              dn=$(issue_of "$dep"); { [ -n "$dn" ] && verified "$dn"; } || fail "$id depends on $dep, which isn't verified-on-main"
+            done
+          fi
+          if [ "$MODE" = pr ]; then
+            ./scripts/feature-status.sh "$id" "$([ "$REVERT" = true ] && echo revert || true)" || fail "required checks on the $head PRs are not all green"
+          fi
+          refs='[]'; prs=0; merged=0
+          for r in $(repos); do
+            n=""; sha=""
+            if [ "$MODE" = pr ]; then
+              read -r n sha <<<"$(gh pr list -R "$ORG/$r" --head "$head" --state open --json number,headRefOid,headRepositoryOwner \
+                -q ".[] | select(.headRepositoryOwner.login == \"$ORG\") | \"\(.number) \(.headRefOid)\"" | head -1)"
+              [ -z "$n" ] || prs=$((prs+1))
+            else
+              [ -z "$(gh pr list -R "$ORG/$r" --head "$head" --state open --json number -q '.[0].number // empty')" ] \
+                || fail "$r still has an open $head PR — merge or close it first"
+              [ -z "$(gh pr list -R "$ORG/$r" --head "$head" --state merged --json number -q '.[0].number // empty')" ] || merged=$((merged+1))
+            fi
+            [ -n "$sha" ] || sha=$(gh api "repos/$ORG/$r/commits/HEAD" -q .sha)        # default branch
+            refs=$(jq -c --arg r "$r" --arg s "$sha" --arg n "$n" '. + [{repo:$r, sha:$s, pr:$n}]' <<<"$refs")
+          done
+          if [ "$MODE" = pr ]; then [ "$prs" -gt 0 ] || fail "no open $head PRs"; else [ "$merged" -gt 0 ] || fail "no $head PR has merged"; fi
+          { echo "id=$id"; echo "refs=$refs"; } >> "$GITHUB_OUTPUT"
+      - name: Card → QA
+        if: inputs.mode == 'pr' && !inputs.revert
+        env: { GH_TOKEN: "${{ steps.app.outputs.token }}" }
+        run: ./specs/scripts/set-status.sh "$GITHUB_SERVER_URL/ai-os-org/specs/issues/$ISSUE" QA
+      - name: Download exactly the planned commits
+        env: { GH_TOKEN: "${{ steps.app.outputs.token }}", REFS: "${{ steps.pick.outputs.refs }}", ID: "${{ steps.pick.outputs.id }}" }
+        run: |
+          mkdir -p code
+          for row in $(jq -c '.[]' <<<"$REFS"); do
+            r=$(jq -r .repo <<<"$row"); sha=$(jq -r .sha <<<"$row"); pr=$(jq -r .pr <<<"$row")
+            [ "$r" = workspace ] && [ -z "$pr" ] && continue          # the test job already checks out workspace @ main
+            gh api "repos/ai-os-org/$r/tarball/$sha" > "code/$r.tar.gz"
+            echo "$r $sha ${pr:+#$pr}" | tee -a code/tested.txt
+          done
+          tar -czf code/specs-change.tgz specs/repos.yaml "specs/openspec/changes/$ID"
+      - uses: actions/upload-artifact@v4
+        with: { name: code, path: code/, retention-days: 3 }
+
+  test:     # untrusted: builds and runs the code under test. No environment, no secrets, no App token.
+    needs: plan
+    runs-on: ubuntu-latest                            # private repos: ~2 vCPU / 8 GB → consider a larger runner
+    timeout-minutes: 60
+    permissions: { contents: read }                   # GITHUB_TOKEN reads workspace only
+    env: { ID: "${{ needs.plan.outputs.id }}" }
+    steps:
+      - uses: actions/checkout@v4                     # workspace @ the dispatched main commit: compose.yaml, scripts, e2e command
+        with: { ref: "${{ github.sha }}", persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { name: code, path: code }
+      - name: Unpack the planned commits
+        run: |
+          tar -xzf code/specs-change.tgz
+          for f in code/*.tar.gz; do
+            r=$(basename "$f" .tar.gz)
+            if [ "$r" = workspace ]; then rm -rf env seed; tar -xzf "$f" --strip-components=1 --wildcards '*/env/*' '*/seed/*' || true
+            else mkdir -p "$r"; tar -xzf "$f" --strip-components=1 -C "$r"; fi
+          done
+          git diff --quiet HEAD -- compose.yaml scripts .github || { echo "::error::compose.yaml and scripts must stay at main"; exit 1; }
+      - name: Compose allow-list
+        run: . scripts/lib.sh && compose_ok || { echo "::error::compose.yaml uses a setting outside the allow-list"; exit 1; }
+      - run: docker compose up --build --wait --wait-timeout 600
+      - name: Full e2e suite (the command comes from compose.yaml on main)
+        run: mkdir -p out && docker compose --profile e2e run --rm --build -v "$PWD/out:/out" e2e
+      - name: Every scenario in the spec has a passing test
+        if: ${{ !inputs.revert }}
+        run: ./scripts/scenario-check.sh "$ID" "specs/openspec/changes/$ID" out/results.json | tee out/scenarios.txt
+      - if: always()
+        run: docker compose logs --no-color > out/compose-logs.txt 2>&1; cp code/tested.txt out/ || true; docker compose --profile e2e down -v
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "report-${{ inputs.mode }}-${{ inputs.issue }}", path: out/ }
+
+  report:   # trusted: never runs feature code and never reads the test job's files
+    needs: [plan, test]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment: factory
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - id: app
+        uses: actions/create-github-app-token@v3
+        with: { client-id: "${{ vars.FACTORY_APP_CLIENT_ID }}", private-key: "${{ secrets.FACTORY_APP_KEY }}", owner: ai-os-org,
+                permission-contents: read, permission-statuses: write, permission-issues: write,
+                permission-organization-projects: write }
+      - uses: actions/checkout@v4
+        with: { repository: ai-os-org/specs, path: specs, token: "${{ steps.app.outputs.token }}", persist-credentials: false }
+      - env: { GH_TOKEN: "${{ steps.app.outputs.token }}", REFS: "${{ needs.plan.outputs.refs }}", RESULT: "${{ needs.test.result }}" }
+        run: |
+          . scripts/lib.sh
+          state=failure; [ "$RESULT" = success ] && state=success
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; card="$GITHUB_SERVER_URL/$ORG/specs/issues/$ISSUE"
+          gh label create verified-on-main -R "$ORG/specs" --color 0E8A16 --description "Set only by the factory App" --force >/dev/null
+          unverify() { gh issue edit "$ISSUE" -R "$ORG/specs" --remove-label verified-on-main >/dev/null 2>&1 || true; }
+          case "$MODE/$REVERT" in
+            pr/*)        # the merge gate: a required status on the exact commits QA tested
+              for row in $(jq -c '.[] | select(.pr != "")' <<<"$REFS"); do
+                gh api "repos/$ORG/$(jq -r .repo <<<"$row")/statuses/$(jq -r .sha <<<"$row")" -f state="$state" \
+                  -f context=factory/qa -f target_url="$run" -f description="QA specs#$ISSUE: $state" >/dev/null
+              done
+              [ "$REVERT" = true ] || ./specs/scripts/set-status.sh "$card" "$([ $state = success ] && echo 'Ready to Merge' || echo 'QA Failed')" ;;
+            main/false)  # remove first, so the App's own "labeled" event is always the latest one, even over a hand-added label
+              unverify
+              if [ $state = success ]; then gh issue edit "$ISSUE" -R "$ORG/specs" --add-label verified-on-main >/dev/null
+              else ./specs/scripts/set-status.sh "$card" "QA Failed"; fi ;;
+            main/true)   # the revert merged: the change is no longer on main, whatever the run says
+              unverify; ./specs/scripts/set-status.sh "$card" "QA Failed" ;;
+          esac
+          what="$([ "$MODE" = main ] && echo 'Main e2e' || echo QA)$([ "$REVERT" = true ] && echo ' (revert)' || true)"
+          gh issue comment "$ISSUE" -R "$ORG/specs" --body "$([ $state = success ] && echo ✅ || echo ❌) $what $state: $run
+          $(printf '```\n%s\n```' "$(jq -r '.[] | "\(.repo) \(.sha[0:12])\(if .pr != "" then " #" + .pr else "" end)"' <<<"$REFS")")"

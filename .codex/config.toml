@@ -1,0 +1,9 @@
+# .codex/config.toml — loaded only after you trust ~/ai-os in Codex
+approval_policy = "on-request"
+sandbox_mode    = "workspace-write"
+
+[sandbox_workspace_write]
+network_access = false
+
+[plugins."factory@ai-os"]            # the factory skills ($factory:<name>), from .agents/plugins/marketplace.json
+enabled = true

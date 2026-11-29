@@ -1,0 +1,7 @@
+{
+  "name": "ai-os",
+  "plugins": [
+    { "name": "factory", "source": { "source": "local", "path": "./.claude/skills/factory" },
+      "policy": { "installation": "INSTALLED_BY_DEFAULT" } }
+  ]
+}
