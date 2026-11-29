@@ -1,0 +1,8 @@
+# actionlint config — run `actionlint` from the repo root
+paths:
+  .github/workflows/**/*.yml:
+    ignore:
+      # actionlint's bundled metadata predates create-github-app-token v3, where client-id replaces app-id
+      - 'action "actions/create-github-app-token@v3"'
+      # single-quoted backticks are Markdown on purpose (same as .shellcheckrc)
+      - 'SC2016:'
