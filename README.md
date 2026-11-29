@@ -109,6 +109,30 @@ Moving to another machine? Run `/factory:checkpoint` before you leave. Then do s
 - **Changing the factory:** open a reviewed PR to this repo. `main` can't be pushed to directly. A feature may change
   only `env/` and `seed/`.
 
+## Changing the factory
+
+You need two more tools only if you change the factory itself: `scripts/`, `bootstrap.sh`, `admin/` or the workflows.
+
+| Tool | Version | Why | Install |
+| --- | --- | --- | --- |
+| ShellCheck | ≥ 0.10 | lints every shell script | `brew install shellcheck` · `sudo apt install shellcheck` · [release binary](https://github.com/koalaman/shellcheck/releases) |
+| actionlint | ≥ 1.7 | lints the workflows, and their `run:` scripts through ShellCheck | `brew install actionlint` · [release binary](https://github.com/rhysd/actionlint/releases) |
+
+Run both from the repo root before you open the PR. Both must come back clean:
+
+```sh
+shellcheck $(git ls-files '*.sh')
+actionlint
+```
+
+Settings live in two files:
+- `.shellcheckrc`: follows `lib.sh` and allows Markdown backticks in single quotes.
+- `.github/actionlint.yaml`: ignores actionlint's outdated metadata for `create-github-app-token@v3`.
+
+If you change `.codex/rules/factory.rules`, check a command against it with
+`codex execpolicy check --rules .codex/rules/factory.rules -- <command>`. Make the same change in `.claude/settings.json` in
+the same PR.
+
 ## Troubleshooting
 
 - **`Install <tool> first`:** that tool isn't on your PATH. See the table above.
