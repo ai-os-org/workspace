@@ -37,13 +37,6 @@ Done, then prints `project_number: N`. Put that number in `specs/repos.yaml` as 
 
 ## 3. Turn on two Project workflows (UI only)
 
-<<<<<<< Updated upstream
-- `/factory:` lists 14 skills in Claude Code; `$factory:` does in Codex (else rename skills `factory-<name>`).
-- `.codex/hooks.json` loads (trust it in `/hooks`) and the Stop hook fires after a failed verify.
-- The QA run sets `factory/qa` on each PR head as `ai-os-factory`, and a hand-merge without it is refused.
-- `verified-on-main` appears as `ai-os-factory[bot]`; remove and re-add it by hand, and close-out refuses until a
-  fresh `request-qa.sh <id> --main` run relabels it.
-=======
 Open `https://github.com/orgs/ai-os-org/projects/<N>`, then **⋯ → Workflows**, and turn on:
 
 - **Item added to project** → set Status to **Todo**
@@ -139,4 +132,3 @@ shows them:
   until a fresh `request-qa.sh <id> --main` run labels it again.
 - Cards move by themselves: Todo when the spec PR merges, then In Progress, QA, Ready to Merge, and Done when the
   archive PR merges.
->>>>>>> Stashed changes
