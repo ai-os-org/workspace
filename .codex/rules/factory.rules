@@ -1,6 +1,6 @@
 # .codex/rules/factory.rules — keep in step with .claude/settings.json (one reviewed PR changes both)
 # Check with: codex execpolicy check --rules .codex/rules/factory.rules -- <command>
-prefix_rule(pattern = [["./scripts/git.sh", "./scripts/test.sh", "./specs/scripts/spec-check.sh", "./scripts/open-spec-pr.sh",
+prefix_rule(pattern = [["./scripts/git.sh", "./scripts/test.sh", "./repos/specs/scripts/spec-check.sh", "./scripts/open-spec-pr.sh",
                         "./scripts/history.sh", "./scripts/checkpoint.sh", "./scripts/resume.sh", "./scripts/pickup.sh",
                         "./scripts/verify.sh", "./scripts/open-prs.sh", "./scripts/sync-main.sh", "./scripts/revert-feature.sh",
                         "./scripts/feature-status.sh", "./scripts/request-qa.sh", "./scripts/qa-result.sh",

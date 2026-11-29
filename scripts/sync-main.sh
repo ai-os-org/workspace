@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # usage: ./scripts/sync-main.sh <change-id>   (run by /factory:feature-sync)
 set -euo pipefail; id=${1:?change id}; . "$(dirname "$0")/lib.sh"; guard_factory; br="feat/$id"
-for r in specs $(yq '.["x-repos"][]' "specs/openspec/changes/$id/.openspec.yaml"); do
+for r in specs $(yq '.["x-repos"][]' "repos/specs/openspec/changes/$id/.openspec.yaml"); do
   d=$(dir_of "$r"); [ "$(git -C "$d" branch --show-current)" = "$br" ] || { echo "skip   $r (not on $br)"; continue; }
   [ -z "$(git -C "$d" status --porcelain)" ] || { echo "STOP   $r has uncommitted changes (finish the conflict resolution first)"; exit 1; }
   git -C "$d" fetch -q origin; def=$(git -C "$d" symbolic-ref --short refs/remotes/origin/HEAD)

@@ -1,9 +1,9 @@
 # shellcheck shell=bash
 # scripts/lib.sh — sourced by every local script, and by qa-e2e.yml for compose_ok. Mistake-catchers, not a boundary.
-ORG=ai-os-org; ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd); cd "$ROOT" || exit 1; REPOS=specs/repos.yaml
+ORG=ai-os-org; ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd); cd "$ROOT" || exit 1; REPOS=repos/specs/repos.yaml
 BOT=$(yq '.app_bot' "$REPOS" 2>/dev/null || echo 'ai-os-factory[bot]'); APP=${BOT%\[bot\]}
 repos()     { yq '.repos[] | select(.kind != "specs") | .name' "$REPOS"; }          # merge order
-dir_of()    { if [ "$1" = workspace ]; then echo .; else echo "$1"; fi; }
+dir_of()    { if [ "$1" = workspace ]; then echo .; else echo "repos/$1"; fi; }  # other repos live in repos/
 reverse()   { sed '1!G;h;$!d'; }
 me()        { gh api user -q .login; }
 issue_of()  { gh issue list -R "$ORG/specs" --state all --label "change:$1" --author "app/$APP" --json number -q '.[0].number // empty'; }
