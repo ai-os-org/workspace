@@ -1,0 +1,39 @@
+# merge-order: a factory PR can't merge before the PRs it declares, one per line in its body:
+#   Merge after: ai-os-org/<repo>#<number>
+# Identical copies live in workspace, specs, .github and factory-specs: change all four together.
+# Spec: ai-os-org/factory-specs openspec/specs/factory-pr-ordering. The PR body is data: only those lines are parsed.
+name: merge-order
+on:
+  pull_request:
+    types: [opened, reopened, edited, synchronize]
+permissions: { contents: read, pull-requests: read }
+defaults: { run: { shell: bash } }
+jobs:
+  merge-order:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Declared prerequisites have merged
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          bad=0
+          while IFS= read -r line; do
+            line=${line%$'\r'}
+            if [[ $line =~ ^Merge\ after:\ ai-os-org/([A-Za-z0-9._-]+)#([0-9]+)[[:space:]]*$ ]]; then
+              repo=${BASH_REMATCH[1]} num=${BASH_REMATCH[2]} ref="ai-os-org/${BASH_REMATCH[1]}#${BASH_REMATCH[2]}"
+              if ! pr=$(gh api "repos/ai-os-org/$repo/pulls/$num" -q '"\(.state) \(.merged)"' 2>/dev/null); then
+                echo "::error::$ref doesn't exist or can't be read: remove or replace the Merge after line"; bad=1
+              else
+                case "$pr" in
+                  "closed true") echo "ok       $ref merged" ;;
+                  open*)         echo "::error::waiting for $ref to merge; re-run this check (or edit the PR body) after it merges"; bad=1 ;;
+                  *)             echo "::error::$ref was closed without merging: remove or replace the Merge after line"; bad=1 ;;
+                esac
+              fi
+            elif [[ $line =~ ^Merge\ after: ]]; then
+              echo "::error::malformed Merge after line: $line (expected: Merge after: ai-os-org/<repo>#<number>)"; bad=1
+            fi
+          done <<<"$BODY"
+          if [ "$bad" = 0 ]; then echo "No open prerequisites"; fi
+          exit "$bad"
