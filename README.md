@@ -39,7 +39,7 @@ change:
 | Node.js + npm | ≥ 22 | runs the OpenSpec CLI only | <https://nodejs.org>, `nvm install 22` or `brew install node@22` |
 | jq | ≥ 1.6 | script plumbing | `brew install jq` · `sudo apt install jq` |
 | yq (**mikefarah**) | v4 | reads YAML in scripts | `brew install yq` · `sudo snap install yq` · [release binary](https://github.com/mikefarah/yq/releases) |
-| gitleaks | ≥ 8.18 | blocks secrets before every push | `brew install gitleaks` · [release binary](https://github.com/gitleaks/gitleaks/releases) |
+| gitleaks | ≥ 8.19 (has `gitleaks git`; Ubuntu's apt package is too old) | blocks secrets before every push | `brew install gitleaks` · [release binary](https://github.com/gitleaks/gitleaks/releases) |
 | Claude Code and/or Codex | latest | the agent | `npm i -g @anthropic-ai/claude-code` · `npm i -g @openai/codex` |
 
 Notes:
