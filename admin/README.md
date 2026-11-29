@@ -51,7 +51,8 @@ VISIBILITY=public ./admin/org-setup.sh repos <src>
 ```
 
 `<src>` is a folder holding the seven repo folders: `specs`, `workspace`, `svc-payments`, `svc-orders`, `web-app`,
-`e2e-tests` and `.github`. The step:
+`e2e-tests` and `.github`. The eighth repo, `factory-specs` (specs for developing the factory itself), is checked out
+one level up, with the others in its `repos/` folder; set `FACTORY_SPECS_DIR` if yours is elsewhere. The step:
 
 - creates each repo and pushes `main`
 - sets squash-only merges and branch auto-delete, and turns on secret scanning and push protection
@@ -92,6 +93,7 @@ The step stops unless the App is installed on **all** repositories. Then it:
   `FACTORY_APP_CLIENT_ID` (a variable) and `FACTORY_APP_KEY` (a secret) there
 - turns on the rulesets:
   - `specs`, `workspace` and `e2e-tests` need a PR with 1 code-owner approval
+  - `specs` and `factory-specs` also need the `validate` check from GitHub Actions
   - the code repos need the `ci` check from GitHub Actions and the `factory/qa` status from the App
   - `.github` lets the App bypass its ruleset, so the nightly index can commit
 - starts the first `repo-index` run
