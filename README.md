@@ -76,10 +76,14 @@ git --version; gh --version; docker compose version; node --version; jq --versio
    ```
    It starts every service, runs the e2e suite once and tears everything down. Two passing tests means you're ready.
 4. **Start your agent in `~/ai-os`:**
-   - **Claude Code:** run `claude`, then type `/factory:`. All 13 factory skills should be listed.
+   - **Claude Code:** run `claude`, then type `/factory:`. All 14 factory skills should be listed.
    - **Codex:** run `codex` and trust the project, so `.codex/config.toml`, the rules and the Stop hook load. Then open
      `/plugins` and install `factory` from the `ai-os` marketplace. The skills are `$factory:<name>`.
-5. **Pick up where you or a teammate left off:** `/factory:resume`. It lists the cards assigned to you and the open spec
+5. **Start and end every session with `/factory:update`.** After PRs merge on GitHub, your local clones are behind until
+   you update. It pulls workspace, specs and every repo, fast-forwarding each default branch. It also leaves and deletes
+   local feature branches whose PRs merged, and clones repos the catalog gained. It never touches uncommitted or unpushed
+   work: it reports it as `keep`. Behind the skill is `./scripts/update.sh`, which you can also run yourself.
+6. **Pick up where you or a teammate left off:** `/factory:resume`. It lists the cards assigned to you and the open spec
    branches. Or start new work:
    - a new PRD: `/factory:spec-prd <prd-id>`
    - a Todo card: `/factory:feature-start <issue>`
@@ -91,8 +95,8 @@ Moving to another machine? Run `/factory:checkpoint` before you leave. Then do s
 
 - **Flow:** `/factory:spec-prd` → `/factory:spec-plan` → `/factory:spec-pr` → code owners merge, and the App makes
   Todo cards → `/factory:feature-start <issue>` → `/factory:feature-verify` → `/factory:feature-pr` →
-  `/factory:feature-qa` → `/factory:feature-merge` → `/factory:feature-closeout`. Any time: `/factory:checkpoint`,
-  `/factory:resume`.
+  `/factory:feature-qa` → `/factory:feature-merge` → `/factory:feature-closeout`.
+  Start and end of a session: `/factory:update`. Any time: `/factory:checkpoint`, `/factory:resume`.
 - **Gates live on GitHub:**
   - rulesets
   - the `factory/qa` status, which only the App sets

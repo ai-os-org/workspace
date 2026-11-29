@@ -42,7 +42,7 @@ Org settings → Developer settings → GitHub Apps → New GitHub App:
 Follow "Bootstrap → 8. Dry run" in the design with a toy PRD of two changes, the second depending on the first.
 Things to confirm that only a real run shows:
 
-- `/factory:` lists 13 skills in Claude Code; `$factory:` does in Codex (else rename skills `factory-<name>`).
+- `/factory:` lists 14 skills in Claude Code; `$factory:` does in Codex (else rename skills `factory-<name>`).
 - `.codex/hooks.json` loads (trust it in `/hooks`) and the Stop hook fires after a failed verify.
 - The QA run sets `factory/qa` on each PR head as `ai-os-factory`, and a hand-merge without it is refused.
 - `verified-on-main` appears as `ai-os-factory[bot]`; remove and re-add it by hand, and close-out refuses until a
