@@ -6,7 +6,7 @@
       "Bash(./scripts/resume.sh *)", "Bash(./scripts/pickup.sh *)", "Bash(./scripts/verify.sh *)", "Bash(./scripts/open-prs.sh *)",
       "Bash(./scripts/sync-main.sh *)", "Bash(./scripts/revert-feature.sh *)", "Bash(./scripts/feature-status.sh *)",
       "Bash(./scripts/request-qa.sh *)", "Bash(./scripts/qa-result.sh *)", "Bash(./scripts/merge-feature.sh *)",
-      "Bash(./scripts/closeout-feature.sh *)",
+      "Bash(./scripts/closeout-feature.sh *)", "Bash(./scripts/update.sh)", "Bash(./scripts/update.sh *)",
       "Bash(gh issue view *)", "Bash(gh pr list *)", "Bash(gh pr view *)", "Bash(gh pr checks *)",
       "Bash(gh run list *)", "Bash(gh run view *)", "Bash(gh run watch *)"
     ],

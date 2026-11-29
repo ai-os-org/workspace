@@ -1,0 +1,4 @@
+interface:
+  display_name: "factory:update"
+policy:
+  allow_implicit_invocation: false

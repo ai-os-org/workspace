@@ -6,6 +6,7 @@ Skills: the `factory` plugin — Claude Code /factory:<name>, Codex $factory:<na
 Spec flow: /factory:spec-prd <prd> → /factory:spec-plan <prd> → /factory:spec-pr <prd>.
 Feature flow: /factory:feature-start <issue> → implement → /factory:feature-verify → /factory:feature-pr → /factory:feature-qa
   → /factory:feature-merge → /factory:feature-closeout. Behind main: /factory:feature-sync. Undo a merged change: /factory:feature-revert.
+Start and end every session with /factory:update (pulls workspace, specs and every repo; cleans merged branches).
 Any time: /factory:checkpoint saves your work to GitHub; /factory:resume restores it on any machine.
 Git ONLY through ./scripts/git.sh <repo> <subcommand>. Branch feat/<change-id> in every touched repo and in specs. Never commit to main.
 Run code ONLY in containers: ./scripts/test.sh <repo> for unit tests, /factory:feature-verify for everything. Never run docker, make, npm or node directly.

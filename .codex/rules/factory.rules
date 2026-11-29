@@ -4,7 +4,7 @@ prefix_rule(pattern = [["./scripts/git.sh", "./scripts/test.sh", "./repos/specs/
                         "./scripts/history.sh", "./scripts/checkpoint.sh", "./scripts/resume.sh", "./scripts/pickup.sh",
                         "./scripts/verify.sh", "./scripts/open-prs.sh", "./scripts/sync-main.sh", "./scripts/revert-feature.sh",
                         "./scripts/feature-status.sh", "./scripts/request-qa.sh", "./scripts/qa-result.sh",
-                        "./scripts/merge-feature.sh", "./scripts/closeout-feature.sh"]], decision = "allow")
+                        "./scripts/merge-feature.sh", "./scripts/closeout-feature.sh", "./scripts/update.sh"]], decision = "allow")
 prefix_rule(pattern = ["openspec"], decision = "allow")
 prefix_rule(pattern = ["gh", "issue", "view"], decision = "allow")
 prefix_rule(pattern = ["gh", "pr", ["list", "checks", "view"]], decision = "allow")
