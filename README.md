@@ -15,6 +15,11 @@ the QA workflow. Every other repo is cloned into `repos/` by `./bootstrap.sh`:
 └── REPOS.md             ← the org index (generated, not committed)
 ```
 
+**Setting up the factory in a new GitHub org?** An org owner does that once, before anyone else can start: the Project,
+the repos and teams, the `ai-os-factory` GitHub App, the rulesets and the dry run. Follow
+[admin/README.md](admin/README.md), then come back here for step 1 below. Everyone else starts at
+[Before you start](#before-you-start).
+
 ## Before you start
 
 **Access:** you need to be a member of the `ai-os-org` GitHub org and in a team with write access to the repos you'll
