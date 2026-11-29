@@ -8,7 +8,7 @@
 #   1. checks the tools
 #   2. clones specs and every repo in the catalog into repos/ (or fetches the ones already there)
 #   3. installs the pinned OpenSpec CLI
-#   4. registers repos/specs as the default OpenSpec store
+#   4. registers repos/specs as the OpenSpec store (no global default: each repo's openspec/config.yaml points at it)
 #   5. installs the openspec-* skills for Claude Code and Codex
 #   6. refreshes REPOS.md and runs `openspec doctor`
 # -----------------------------------------------------------------------------
@@ -44,9 +44,21 @@ done
 [ "$(openspec --version 2>/dev/null)" = "$OPENSPEC" ] || npm i -g "@fission-ai/openspec@$OPENSPEC"
 
 # --- 4. The OpenSpec store ----------------------------------------------------
-store=$(yq '.default_store' "$REPOS")
-openspec store register "$PWD/repos/specs" --yes >/dev/null 2>&1 || true   # fails harmlessly if already registered
-openspec config set defaultStore "$store"
+# The store id comes from the store's own metadata. If it is registered at another path (an older clone),
+# move the registration here; `store register` alone would fail and keep the stale path.
+store=$(yq '.id' repos/specs/.openspec-store/store.yaml)
+want=$(realpath repos/specs)
+have=$(openspec store list --json | jq -r --arg id "$store" '.stores[] | select(.id == $id) | .root')
+if [ -n "$have" ] && [ "$(realpath -m "$have")" != "$want" ]; then
+  openspec store unregister "$store" >/dev/null
+  have=
+fi
+[ -n "$have" ] || openspec store register "$want" --id "$store" --yes >/dev/null
+# No global defaultStore: with one set, OpenSpec run in any directory on the machine writes into this store.
+# Older bootstraps set it, so remove it if it still names this store.
+if [ "$(openspec config get defaultStore 2>/dev/null || true)" = "$store" ]; then
+  openspec config unset defaultStore >/dev/null
+fi
 
 # --- 5. The openspec-* skills, for both agents --------------------------------
 # init writes them to .agents/skills; Claude Code reads .claude/skills, so link each one there too.
