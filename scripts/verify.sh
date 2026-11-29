@@ -2,11 +2,11 @@
 # usage: ./scripts/verify.sh <change-id>   (run by /factory:feature-verify) — advisory: QA on GitHub is the gate
 set -uo pipefail; id=${1:?change id}; . "$(dirname "$0")/lib.sh"; mkdir -p .factory/verify .factory/logs .factory/e2e
 COMPOSE_PROJECT_NAME="aios-$(printf %s "$ROOT" | cksum | cut -d' ' -f1)"; export COMPOSE_PROJECT_NAME
-dir="specs/openspec/changes/$id"; touched=$(yq '.["x-repos"][]' "$dir/.openspec.yaml"); ok=true; notes=""
+dir="repos/specs/openspec/changes/$id"; touched=$(yq '.["x-repos"][]' "$dir/.openspec.yaml"); ok=true; notes=""
 for r in $(repos); do          # untouched repos at their default branch, as QA will use them
   grep -qx "$r" <<<"$touched" && continue; [ "$r" = workspace ] && continue
-  git -C "$r" fetch -q origin; def=$(git -C "$r" symbolic-ref --short refs/remotes/origin/HEAD)
-  { [ -z "$(git -C "$r" status --porcelain)" ] && git -C "$r" switch -q "${def#origin/}" && git -C "$r" merge -q --ff-only "$def"; } \
+  git -C "repos/$r" fetch -q origin; def=$(git -C "repos/$r" symbolic-ref --short refs/remotes/origin/HEAD)
+  { [ -z "$(git -C "repos/$r" status --porcelain)" ] && git -C "repos/$r" switch -q "${def#origin/}" && git -C "repos/$r" merge -q --ff-only "$def"; } \
     || notes="$notes$r is not clean at $def, so this run differs from QA; "
 done
 compose_ok || { echo "compose.yaml uses a setting outside the allow-list (compose_ok in lib.sh)"; exit 1; }

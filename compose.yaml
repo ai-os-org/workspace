@@ -8,13 +8,13 @@ services:
     build: ./seed
     depends_on: { postgres: { condition: service_healthy } }
   svc-payments:
-    build: { context: ./svc-payments }
+    build: { context: ./repos/svc-payments }
     env_file: [./env/svc-payments.env]
     depends_on: { postgres: { condition: service_healthy } }
     healthcheck: { test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"], interval: 5s, retries: 30 }
     deploy: { resources: { limits: { memory: 512m } } }
   svc-orders:
-    build: { context: ./svc-orders }
+    build: { context: ./repos/svc-orders }
     env_file: [./env/svc-orders.env]
     depends_on:
       postgres: { condition: service_healthy }
@@ -23,13 +23,13 @@ services:
     healthcheck: { test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"], interval: 5s, retries: 30 }
     deploy: { resources: { limits: { memory: 512m } } }
   web-app:
-    build: { context: ./web-app }
+    build: { context: ./repos/web-app }
     env_file: [./env/web-app.env]
     depends_on: { svc-orders: { condition: service_healthy } }
     healthcheck: { test: ["CMD", "curl", "-fsS", "http://localhost:3000/"], interval: 5s, retries: 30 }
   e2e:                                     # the Playwright suite; never runs on the host
     profiles: [e2e]
-    build: ./e2e-tests                     # FROM mcr.microsoft.com/playwright:<pinned tag>
+    build: ./repos/e2e-tests                     # FROM mcr.microsoft.com/playwright:<pinned tag>
     environment:
       BASE_URL: http://web-app:3000
       CI: "1"

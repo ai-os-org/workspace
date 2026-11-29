@@ -26,7 +26,7 @@ jobs:
                 permission-contents: read, permission-issues: read, permission-pull-requests: read, permission-checks: read,
                 permission-statuses: read, permission-organization-projects: write }
       - uses: actions/checkout@v4                       # specs @ main: catalog, scenarios, set-status.sh
-        with: { repository: ai-os-org/specs, path: specs, token: "${{ steps.app.outputs.token }}", persist-credentials: false }
+        with: { repository: ai-os-org/specs, path: repos/specs, token: "${{ steps.app.outputs.token }}", persist-credentials: false }
       - id: pick
         env: { GH_TOKEN: "${{ steps.app.outputs.token }}" }
         run: |
@@ -34,11 +34,11 @@ jobs:
           fail() { echo "::error::$*"; exit 1; }
           id=$(change_of "$ISSUE"); [ -n "$id" ] || fail "specs#$ISSUE is not an App-created change card"
           [ "$(gh issue view "$ISSUE" -R "$ORG/specs" --json state -q .state)" = OPEN ] || fail "specs#$ISSUE is closed"
-          meta="specs/openspec/changes/$id/.openspec.yaml"; [ -f "$meta" ] || fail "$id is not an open change on specs main"
+          meta="repos/specs/openspec/changes/$id/.openspec.yaml"; [ -f "$meta" ] || fail "$id is not an open change on specs main"
           head="feat/$id"; [ "$REVERT" = true ] && head="revert/$id"
           if [ "$MODE" = pr ] && [ "$REVERT" = false ]; then          # the order gate
             for dep in $(yq '.["x-depends-on"] // [] | .[]' "$meta"); do
-              git -C specs ls-tree -d --name-only HEAD openspec/changes/archive/ | grep -q -- "-$dep\$" && continue
+              git -C repos/specs ls-tree -d --name-only HEAD openspec/changes/archive/ | grep -q -- "-$dep\$" && continue
               dn=$(issue_of "$dep"); { [ -n "$dn" ] && verified "$dn"; } || fail "$id depends on $dep, which isn't verified-on-main"
             done
           fi
@@ -65,7 +65,7 @@ jobs:
       - name: Card → QA
         if: inputs.mode == 'pr' && !inputs.revert
         env: { GH_TOKEN: "${{ steps.app.outputs.token }}" }
-        run: ./specs/scripts/set-status.sh "$GITHUB_SERVER_URL/ai-os-org/specs/issues/$ISSUE" QA
+        run: ./repos/specs/scripts/set-status.sh "$GITHUB_SERVER_URL/ai-os-org/specs/issues/$ISSUE" QA
       - name: Download exactly the planned commits
         env: { GH_TOKEN: "${{ steps.app.outputs.token }}", REFS: "${{ steps.pick.outputs.refs }}", ID: "${{ steps.pick.outputs.id }}" }
         run: |
@@ -76,7 +76,7 @@ jobs:
             gh api "repos/ai-os-org/$r/tarball/$sha" > "code/$r.tar.gz"
             echo "$r $sha ${pr:+#$pr}" | tee -a code/tested.txt
           done
-          tar -czf code/specs-change.tgz specs/repos.yaml "specs/openspec/changes/$ID"
+          tar -czf code/specs-change.tgz repos/specs/repos.yaml "repos/specs/openspec/changes/$ID"
       - uses: actions/upload-artifact@v4
         with: { name: code, path: code/, retention-days: 3 }
 
@@ -97,7 +97,7 @@ jobs:
           for f in code/*.tar.gz; do
             r=$(basename "$f" .tar.gz)
             if [ "$r" = workspace ]; then rm -rf env seed; tar -xzf "$f" --strip-components=1 --wildcards '*/env/*' '*/seed/*' || true
-            else mkdir -p "$r"; tar -xzf "$f" --strip-components=1 -C "$r"; fi
+            else mkdir -p "repos/$r"; tar -xzf "$f" --strip-components=1 -C "repos/$r"; fi
           done
           git diff --quiet HEAD -- compose.yaml scripts .github || { echo "::error::compose.yaml and scripts must stay at main"; exit 1; }
       - name: Compose allow-list
@@ -109,7 +109,7 @@ jobs:
         run: mkdir -p out && docker compose --profile e2e run --rm --build -v "$PWD/out:/out" e2e
       - name: Every scenario in the spec has a passing test
         if: ${{ !inputs.revert }}
-        run: ./scripts/scenario-check.sh "$ID" "specs/openspec/changes/$ID" out/results.json | tee out/scenarios.txt
+        run: ./scripts/scenario-check.sh "$ID" "repos/specs/openspec/changes/$ID" out/results.json | tee out/scenarios.txt
       - if: always()
         run: docker compose logs --no-color > out/compose-logs.txt 2>&1; cp code/tested.txt out/ || true; docker compose --profile e2e down -v
       - if: always()
@@ -130,7 +130,7 @@ jobs:
                 permission-contents: read, permission-statuses: write, permission-issues: write,
                 permission-organization-projects: write }
       - uses: actions/checkout@v4
-        with: { repository: ai-os-org/specs, path: specs, token: "${{ steps.app.outputs.token }}", persist-credentials: false }
+        with: { repository: ai-os-org/specs, path: repos/specs, token: "${{ steps.app.outputs.token }}", persist-credentials: false }
       - env: { GH_TOKEN: "${{ steps.app.outputs.token }}", REFS: "${{ needs.plan.outputs.refs }}", RESULT: "${{ needs.test.result }}" }
         run: |
           . scripts/lib.sh
@@ -144,13 +144,13 @@ jobs:
                 gh api "repos/$ORG/$(jq -r .repo <<<"$row")/statuses/$(jq -r .sha <<<"$row")" -f state="$state" \
                   -f context=factory/qa -f target_url="$run" -f description="QA specs#$ISSUE: $state" >/dev/null
               done
-              [ "$REVERT" = true ] || ./specs/scripts/set-status.sh "$card" "$([ $state = success ] && echo 'Ready to Merge' || echo 'QA Failed')" ;;
+              [ "$REVERT" = true ] || ./repos/specs/scripts/set-status.sh "$card" "$([ $state = success ] && echo 'Ready to Merge' || echo 'QA Failed')" ;;
             main/false)  # remove first, so the App's own "labeled" event is always the latest one, even over a hand-added label
               unverify
               if [ $state = success ]; then gh issue edit "$ISSUE" -R "$ORG/specs" --add-label verified-on-main >/dev/null
-              else ./specs/scripts/set-status.sh "$card" "QA Failed"; fi ;;
+              else ./repos/specs/scripts/set-status.sh "$card" "QA Failed"; fi ;;
             main/true)   # the revert merged: the change is no longer on main, whatever the run says
-              unverify; ./specs/scripts/set-status.sh "$card" "QA Failed" ;;
+              unverify; ./repos/specs/scripts/set-status.sh "$card" "QA Failed" ;;
           esac
           what="$([ "$MODE" = main ] && echo 'Main e2e' || echo QA)$([ "$REVERT" = true ] && echo ' (revert)' || true)"
           gh issue comment "$ISSUE" -R "$ORG/specs" --body "$([ $state = success ] && echo ✅ || echo ❌) $what $state: $run

@@ -4,10 +4,10 @@ set -euo pipefail; n=${1:?issue number}; n=${n#\#}; . "$(dirname "$0")/lib.sh"; 
 id=$(change_of "$n"); [ -n "$id" ] || { echo "specs#$n is not a factory card (no App-created change: label)"; exit 1; }
 mine=$(me); who() { gh issue view "$n" -R "$ORG/specs" --json assignees -q '[.assignees[].login] | join(",")'; }
 w=$(who); [ -z "$w" ] || [ "$w" = "$mine" ] || { echo "specs#$n is assigned to $w — they must unassign first"; exit 1; }
-git -C specs fetch -q --prune origin
-meta=$(git -C specs show "origin/main:openspec/changes/$id/.openspec.yaml")
+git -C repos/specs fetch -q --prune origin
+meta=$(git -C repos/specs show "origin/main:openspec/changes/$id/.openspec.yaml")
 for dep in $(yq '.["x-depends-on"] // [] | .[]' <<<"$meta"); do       # convenience; QA enforces the same rule on GitHub
-  git -C specs ls-tree -d --name-only origin/main openspec/changes/archive/ | grep -q -- "-$dep\$" && continue
+  git -C repos/specs ls-tree -d --name-only origin/main openspec/changes/archive/ | grep -q -- "-$dep\$" && continue
   dn=$(issue_of "$dep"); { [ -n "$dn" ] && verified "$dn"; } || { echo "Blocked: $id depends on $dep, which isn't verified-on-main yet"; exit 1; }
 done
 gh issue edit "$n" -R "$ORG/specs" --add-assignee @me >/dev/null

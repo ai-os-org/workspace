@@ -7,7 +7,7 @@ issue=$(issue_of "$id"); [ -n "$issue" ] || { echo "No App-created card for $id"
 if [ "$(jq -r .status "$rep" 2>/dev/null)" != passed ] && ! $anyway; then
   echo "WARNING: local verify hasn't passed for $id. QA decides, but a red QA run costs a full rebuild."
   echo "Re-run with --anyway to open the PRs now."; exit 4; fi
-for r in $(yq '.["x-repos"][]' "specs/openspec/changes/$id/.openspec.yaml"); do
+for r in $(yq '.["x-repos"][]' "repos/specs/openspec/changes/$id/.openspec.yaml"); do
   d=$(dir_of "$r"); [ "$(git -C "$d" branch --show-current)" = "$br" ] || { echo "skip  $r (not on $br)"; continue; }
   [ -z "$(git -C "$d" status --porcelain)" ] || { echo "$r has uncommitted changes — commit them first"; exit 1; }
   git -C "$d" fetch -q origin

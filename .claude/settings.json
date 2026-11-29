@@ -1,7 +1,7 @@
 {
   "permissions": {
     "allow": [
-      "Bash(openspec *)", "Bash(./scripts/git.sh *)", "Bash(./scripts/test.sh *)", "Bash(./specs/scripts/spec-check.sh *)",
+      "Bash(openspec *)", "Bash(./scripts/git.sh *)", "Bash(./scripts/test.sh *)", "Bash(./repos/specs/scripts/spec-check.sh *)",
       "Bash(./scripts/open-spec-pr.sh *)", "Bash(./scripts/history.sh *)", "Bash(./scripts/checkpoint.sh *)",
       "Bash(./scripts/resume.sh *)", "Bash(./scripts/pickup.sh *)", "Bash(./scripts/verify.sh *)", "Bash(./scripts/open-prs.sh *)",
       "Bash(./scripts/sync-main.sh *)", "Bash(./scripts/revert-feature.sh *)", "Bash(./scripts/feature-status.sh *)",

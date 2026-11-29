@@ -24,5 +24,5 @@ save() {   # save <repo> <branch>
   echo "pushed  $r  $br  $(git -C "$d" rev-parse --short HEAD)"
 }
 if [ -z "$id" ]; then save specs "spec/$prd"; exit 0; fi
-for r in specs $(yq '.["x-repos"][]' "specs/openspec/changes/$id/.openspec.yaml"); do save "$r" "feat/$id"; done
+for r in specs $(yq '.["x-repos"][]' "repos/specs/openspec/changes/$id/.openspec.yaml"); do save "$r" "feat/$id"; done
 ./scripts/history.sh log "$id" 6 "checkpoint from $host"

@@ -1,7 +1,7 @@
 # ai-os workspace — agent guide
-You run at ~/ai-os. Each subdirectory in specs/repos.yaml is its OWN git repo; `workspace` is ~/ai-os itself.
-Find repos: read REPOS.md (the org index). Before editing a repo, read <repo>/AGENTS.md. Codex does not auto-load child AGENTS.md files.
-Specs: the OpenSpec store `ai-os` at ./specs (read specs/AGENTS.md). Use the openspec-* skills from here.
+You run at ~/ai-os. Each repo in repos/specs/repos.yaml is its OWN git repo under ./repos/; `workspace` is ~/ai-os itself.
+Find repos: read REPOS.md (the org index). Before editing a repo, read repos/<repo>/AGENTS.md. Codex does not auto-load child AGENTS.md files.
+Specs: the OpenSpec store `ai-os` at ./repos/specs (read repos/specs/AGENTS.md). Use the openspec-* skills from here.
 Skills: the `factory` plugin — Claude Code /factory:<name>, Codex $factory:<name>.
 Spec flow: /factory:spec-prd <prd> → /factory:spec-plan <prd> → /factory:spec-pr <prd>.
 Feature flow: /factory:feature-start <issue> → implement → /factory:feature-verify → /factory:feature-pr → /factory:feature-qa
